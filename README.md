@@ -46,13 +46,12 @@ This project demonstrates professional Python development practices:
 git clone https://github.com/YOUR-USERNAME/YOUR-REPO-NAME.git
 cd YOUR-REPO-NAME
 
-# Install uv (if not already installed)
+# Option A: Conda (recommended for reproducibility)
+conda env create -f environment.yml
+conda activate econgames
+
+# Option B: Plain Python/uv
 pip install uv
-
-# Set up development environment (includes all dev tools)
-make install-dev
-
-# Or manually:
 uv sync --extra dev
 uv run pre-commit install
 ```
@@ -62,6 +61,15 @@ uv run pre-commit install
 ```bash
 # Run a simulation via CLI
 econgames play --strategy1 tft --strategy2 grim --rounds 200
+# Reproducible run (seed the RNG)
+econgames play --strategy1 random --strategy2 random --rounds 50 --seed 42
+
+# Run a small tournament of all built‑in strategies (averaged over repeats)
+econgames tournament --rounds 50 --repeats 5
+# Save tournament results to CSV
+econgames tournament --rounds 50 --repeats 5 --export-csv results.csv
+# Generate heatmaps (requires matplotlib)
+python scripts/make_heatmaps.py
 
 # Or use as a library
 from econgames import MonteCarloSimulator, NormalFormGame, TitForTat, GrimTrigger
@@ -70,6 +78,41 @@ game = NormalFormGame.prisoners_dilemma()
 sim = MonteCarloSimulator(game, TitForTat(), GrimTrigger(), rounds=1000)
 stats = sim.summary()
 print(stats)
+
+# Run a repeated matchup many times and average the stats
+from econgames.simulator import run_repeated_matchup
+from econgames import Pavlov, AlwaysCooperate
+
+avg_stats = run_repeated_matchup(game, Pavlov, AlwaysCooperate, rounds=200, repeats=10)
+print(avg_stats)
+```
+
+### Repository Structure (required checklist)
+```
+econgames/
+├── README.md              # Setup, usage, expected output
+├── PROPOSAL.md            # Project proposal (placeholder)
+├── environment.yml        # Conda dependencies
+├── requirements.txt       # Pip dependencies
+├── main.py                # Entry point (python main.py)
+├── src/                   # Source code
+├── tests/                 # Tests (pytest)
+├── data/                  # Data (currently none; see data/README.md)
+├── results/               # Outputs (e.g., results/results.csv)
+└── notebooks/             # Optional exploration
+```
+
+### Expected Output (example)
+
+```json
+{
+  "p1_mean": 2.1,
+  "p2_mean": 2.3,
+  "p1_var": 4.7,
+  "p2_var": 4.4,
+  "p1_coop_rate": 0.5,
+  "p2_coop_rate": 0.6
+}
 ```
 
 ## 🛠️ Development Workflow

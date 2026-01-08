@@ -6,7 +6,14 @@ from typing import Generator
 
 import pytest
 
-from econgames import GrimTrigger, NormalFormGame, RandomStrategy, TitForTat
+from econgames import (
+    AlwaysCooperate,
+    AlwaysDefect,
+    GrimTrigger,
+    NormalFormGame,
+    RandomStrategy,
+    TitForTat,
+)
 from econgames.strategies import Strategy
 
 
@@ -34,7 +41,7 @@ def grim_trigger() -> GrimTrigger:
     return GrimTrigger()
 
 
-@pytest.fixture(params=[RandomStrategy, TitForTat, GrimTrigger])
+@pytest.fixture(params=[RandomStrategy, TitForTat, GrimTrigger, AlwaysCooperate, AlwaysDefect])
 def strategy_class(request: pytest.FixtureRequest) -> type[Strategy]:
     """Parametrized fixture providing all strategy classes."""
     return request.param  # type: ignore[no-any-return]

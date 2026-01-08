@@ -43,3 +43,38 @@ class GrimTrigger(Strategy):
         if "D" in opp_history:
             self._betrayed = True
         return "D" if self._betrayed else "C"
+
+
+class AlwaysCooperate(Strategy):
+    """Always plays 'C'."""
+
+    def first_move(self) -> str:
+        return "C"
+
+    def next_move(self, my_history: List[str], opp_history: List[str]) -> str:
+        return "C"
+
+
+class AlwaysDefect(Strategy):
+    """Always plays 'D'."""
+
+    def first_move(self) -> str:
+        return "D"
+
+    def next_move(self, my_history: List[str], opp_history: List[str]) -> str:
+        return "D"
+
+
+class Pavlov(Strategy):
+    """Win-stay, lose-shift: repeat last move if it matched opponent's, else switch."""
+
+    def first_move(self) -> str:
+        return "C"
+
+    def next_move(self, my_history: List[str], opp_history: List[str]) -> str:
+        if not my_history:
+            return "C"
+        last_my = my_history[-1]
+        last_opp = opp_history[-1]
+        # If we matched last time, stay; otherwise flip.
+        return last_my if last_my == last_opp else ("D" if last_my == "C" else "C")

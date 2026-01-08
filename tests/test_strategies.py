@@ -5,9 +5,16 @@ from __future__ import annotations
 from typing import List
 
 import pytest
-from hypothesis import assume, given, strategies as st
+from hypothesis import HealthCheck, assume, given, settings, strategies as st
 
-from econgames import GrimTrigger, RandomStrategy, TitForTat
+from econgames import (
+    AlwaysCooperate,
+    AlwaysDefect,
+    GrimTrigger,
+    Pavlov,
+    RandomStrategy,
+    TitForTat,
+)
 from econgames.strategies import Strategy
 
 
@@ -29,6 +36,12 @@ class TestStrategyBase:
     @given(
         my_history=st.lists(st.sampled_from(["C", "D"]), min_size=0, max_size=100),
         opp_history=st.lists(st.sampled_from(["C", "D"]), min_size=0, max_size=100),
+    )
+    @settings(
+        suppress_health_check=[
+            HealthCheck.function_scoped_fixture,
+            HealthCheck.too_slow,
+        ]
     )
     def test_next_move_handles_any_history(
         self,
@@ -74,6 +87,49 @@ class TestRandomStrategy:
         
         # Should produce same sequence
         assert moves1 == moves2
+
+
+class TestAlwaysCooperate:
+    """Tests for AlwaysCooperate."""
+
+    def test_always_c(self) -> None:
+        strategy = AlwaysCooperate()
+        assert strategy.first_move() == "C"
+        assert strategy.next_move(["D", "D"], ["D", "C"]) == "C"
+
+
+class TestAlwaysDefect:
+    """Tests for AlwaysDefect."""
+
+    def test_always_d(self) -> None:
+        strategy = AlwaysDefect()
+        assert strategy.first_move() == "D"
+        assert strategy.next_move(["C", "C"], ["C", "D"]) == "D"
+
+
+class TestPavlov:
+    """Tests for Pavlov (win-stay, lose-shift)."""
+
+    def test_first_move_c(self) -> None:
+        assert Pavlov().first_move() == "C"
+
+    @pytest.mark.parametrize(
+        ("my_history", "opp_history", "expected"),
+        [
+            (["C"], ["C"], "C"),  # both matched, stay
+            (["C"], ["D"], "D"),  # mismatch, switch
+            (["D"], ["D"], "D"),  # matched defection, stay defect
+            (["D"], ["C"], "C"),  # mismatch, switch back to cooperate
+        ],
+    )
+    def test_win_stay_lose_shift(
+        self,
+        my_history: List[str],
+        opp_history: List[str],
+        expected: str,
+    ) -> None:
+        strategy = Pavlov()
+        assert strategy.next_move(my_history, opp_history) == expected
 
 
 class TestTitForTat:

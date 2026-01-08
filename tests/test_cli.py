@@ -103,6 +103,29 @@ class TestCLI:
         assert isinstance(data, dict)
         assert all(key in data for key in ["p1_mean", "p2_mean", "p1_var", "p2_var"])
 
+    def test_tournament_runs(self) -> None:
+        """Test tournament command runs and returns list of results."""
+        result = runner.invoke(app, ["tournament", "--rounds", "5", "--repeats", "2"])
+        assert result.exit_code == 0
+        data = json.loads(result.stdout)
+        assert isinstance(data, list)
+        assert len(data) > 0
+        sample = data[0]
+        for key in ["strategy1", "strategy2", "p1_mean", "p2_mean"]:
+            assert key in sample
+
+    def test_tournament_export_csv(self, tmp_path: "Path") -> None:
+        """Test tournament CSV export works."""
+        outfile = tmp_path / "tour.csv"
+        result = runner.invoke(
+            app,
+            ["tournament", "--rounds", "5", "--repeats", "2", "--export-csv", str(outfile)],
+        )
+        assert result.exit_code == 0
+        assert outfile.exists()
+        contents = outfile.read_text()
+        assert "strategy1" in contents
+
 
 class TestCLIIntegration:
     """Integration tests for CLI with actual game logic."""

@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import Dict, Sequence, Tuple
 
 
-@dataclass(slots=True)
+@dataclass()
 class NormalFormGame:
     """A 2‑player normal‑form game with payoff matrix.
 

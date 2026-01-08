@@ -6,15 +6,17 @@ from typing import List, Tuple
 
 import numpy as np
 import pytest
-from hypothesis import given, strategies as st
+from hypothesis import HealthCheck, given, settings, strategies as st
 
 from econgames import (
+    Pavlov,
     GrimTrigger,
     MonteCarloSimulator,
     NormalFormGame,
     RandomStrategy,
     TitForTat,
 )
+from econgames.simulator import run_repeated_matchup
 from econgames.strategies import Strategy
 
 
@@ -68,6 +70,8 @@ class TestMonteCarloSimulator:
         assert "p2_mean" in stats
         assert "p1_var" in stats
         assert "p2_var" in stats
+        assert "p1_coop_rate" in stats
+        assert "p2_coop_rate" in stats
         
         # TitForTat vs TitForTat should cooperate always
         # In prisoner's dilemma, mutual cooperation gives (3, 3)
@@ -75,8 +79,11 @@ class TestMonteCarloSimulator:
         assert abs(stats["p2_mean"] - 3.0) < 0.01
         assert abs(stats["p1_var"]) < 0.01  # No variance
         assert abs(stats["p2_var"]) < 0.01
+        assert abs(stats["p1_coop_rate"] - 1.0) < 0.01
+        assert abs(stats["p2_coop_rate"] - 1.0) < 0.01
     
     @given(rounds=st.integers(min_value=1, max_value=1000))
+    @settings(suppress_health_check=[HealthCheck.function_scoped_fixture])
     def test_rounds_parameter(
         self,
         prisoners_dilemma: NormalFormGame,
@@ -171,6 +178,22 @@ class TestMonteCarloSimulator:
         assert h2[0] == "C"
         # Mutual cooperation gives (3, 3) in PD
         assert payoffs[0] == (3, 3)
+
+
+class TestTournament:
+    """Tests for repeated matchups."""
+
+    def test_run_repeated_matchup(self, prisoners_dilemma: NormalFormGame) -> None:
+        stats = run_repeated_matchup(
+            prisoners_dilemma,
+            TitForTat,
+            Pavlov,
+            rounds=10,
+            repeats=3,
+        )
+        assert stats["repeats"] == 3
+        assert 0 <= stats["p1_coop_rate"] <= 1
+        assert 0 <= stats["p2_coop_rate"] <= 1
 
 
 class TestGameIntegration:

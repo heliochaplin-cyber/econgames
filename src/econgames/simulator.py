@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from typing import List, Tuple
+import random
+from typing import Callable, List, Tuple
 
 import numpy as np
 import pandas as pd
@@ -38,13 +39,44 @@ class MonteCarloSimulator:
         return h1, h2, payoffs
 
     def summary(self) -> pd.Series:
-        _, _, payoffs = self.run()
+        h1, h2, payoffs = self.run()
         p1, p2 = zip(*payoffs)
+        # Handle single-round variance gracefully: ddof=1 yields nan; fall back to 0.0
+        def _safe_var(values: List[float]) -> float:
+            return float(np.var(values, ddof=1)) if len(values) > 1 else 0.0
+
         return pd.Series(
             {
                 "p1_mean": np.mean(p1),
                 "p2_mean": np.mean(p2),
-                "p1_var": np.var(p1, ddof=1),
-                "p2_var": np.var(p2, ddof=1),
+                "p1_var": _safe_var(list(p1)),
+                "p2_var": _safe_var(list(p2)),
+                "p1_coop_rate": float(sum(m == "C" for m in h1)) / self.rounds,
+                "p2_coop_rate": float(sum(m == "C" for m in h2)) / self.rounds,
             }
         )
+
+
+def run_repeated_matchup(
+    game: NormalFormGame,
+    p1_strategy_factory: Callable[[], Strategy],
+    p2_strategy_factory: Callable[[], Strategy],
+    *,
+    rounds: int = 100,
+    repeats: int = 10,
+    seed: int | None = None,
+) -> pd.Series:
+    """Run the same matchup multiple times and average the stats."""
+    if repeats < 1:
+        raise ValueError("repeats must be at least 1")
+    summaries: List[pd.Series] = []
+    base_seed = seed
+    for i in range(repeats):
+        if base_seed is not None:
+            random.seed(base_seed + i)
+        sim = MonteCarloSimulator(game, p1_strategy_factory(), p2_strategy_factory(), rounds=rounds)
+        summaries.append(sim.summary())
+    df = pd.DataFrame(summaries)
+    averaged = df.mean(numeric_only=True)
+    averaged["repeats"] = repeats
+    return averaged
